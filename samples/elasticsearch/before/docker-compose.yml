@@ -1,0 +1,60 @@
+# WRITE-HEAVY scenario ("before"): a sustained bulk-indexing workload. The point
+# is to drive the es:write / es:refresh / es:flush / es:lucene_merge thread pools
+# so jfr_thread_pools reports search_vs_write_balance=write_heavy and (under enough
+# segment churn) merge_pressure_high. Heap is held constant with the "after"
+# (search-heavy) scenario so the only variable is the workload mix.
+#
+# Host prerequisites (see README.md): sysctl vm.max_map_count=262144, and a host
+# directory writable by uid 1000 (the elasticsearch user) for the JFR bind mount.
+services:
+  elasticsearch:
+    build: .
+    cpus: 2.0
+    mem_limit: 4g
+    ports: ["9200:9200"]
+    ulimits:
+      memlock: -1
+      nofile: 65536
+    volumes:
+      - ./:/jfr
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - bootstrap.memory_lock=true
+      # Heap held constant across before/after. NMT for jfr_memory; profile-settings
+      # JFR with a delay so startup is excluded from the recording window.
+      - "ES_JAVA_OPTS=-Xms2g -Xmx2g -XX:NativeMemoryTracking=summary -XX:StartFlightRecording=delay=20s,duration=120s,filename=/jfr/elasticsearch.jfr,settings=profile"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 40
+
+  loadgen:
+    image: alpine/curl
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        ES=http://elasticsearch:9200
+        # Create an index tuned to generate steady segment churn (1s refresh, no replicas).
+        curl -s -o /dev/null -X PUT "$$ES/logs" -H 'Content-Type: application/json' -d '{
+          "settings": { "number_of_shards": 1, "number_of_replicas": 0, "refresh_interval": "1s" }
+        }'
+        # Bulk-index 500-doc batches in a tight loop for ~150s: keeps write/refresh/flush busy
+        # and forces background Lucene merges as segments accumulate.
+        i=0
+        end=$$(( $$(date +%s) + 150 ))
+        while [ $$(date +%s) -lt $$end ]; do
+          body=""
+          n=0
+          while [ $$n -lt 500 ]; do
+            i=$$(( i + 1 )); n=$$(( n + 1 ))
+            body="$$body{\"index\":{}}
+        {\"@timestamp\":\"2026-01-01T00:00:00Z\",\"level\":\"INFO\",\"service\":\"svc-$$(( i % 16 ))\",\"msg\":\"request $$i completed\",\"latency_ms\":$$(( i % 900 )),\"bytes\":$$(( i % 65536 ))}"
+          done
+          printf '%s\n' "$$body" | curl -s -o /dev/null -X POST "$$ES/logs/_bulk" -H 'Content-Type: application/x-ndjson' --data-binary @-
+        done
+        echo "write-heavy loadgen complete ($$i docs)"

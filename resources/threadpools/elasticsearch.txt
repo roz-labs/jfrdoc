@@ -1,0 +1,37 @@
+# Elasticsearch thread-pool meanings, keyed by the pool token that
+# JfrThreadPoolsTool extracts from runtime thread names of the form
+# elasticsearch[<node>][<pool>][T#<n>]. Format: <pool>=<meaning>.
+#
+# One entry per line. Blank lines and lines starting with '#' are ignored.
+# Only the first '=' splits key from value, so meanings may contain '='.
+# The pool token is matched WITHOUT the "es:" prefix the tool adds for output.
+#
+# These strings are surfaced verbatim to the analysis agent as the "meaning"
+# of each Elasticsearch pool, so edit them to tune interpretation. Tokens not
+# listed here still appear in the report as es:<token> (just without a meaning),
+# so this file degrading or missing entries never drops data.
+
+search=Query/fetch execution for searches. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).
+write=Indexing (bulk/index/delete/update). Replaced the old bulk/index pools in 6.3+. High CPU here = write/ingest pressure.
+get=Single-document GET by id (the realtime get API), distinct from search.
+search_throttled=Searches against throttled (frozen / searchable-snapshot) indices, isolated so they cannot starve the main search pool.
+analyze=Text analysis for the _analyze API.
+write_coordination=Coordination of bulk write requests across shards (newer versions).
+system_read=Reads against system indices (e.g. .security, .tasks). Internal, usually low volume.
+system_write=Writes to system indices. Internal, usually low volume.
+system_critical_read=Reads against critical system indices on a dedicated pool so cluster-critical reads are not starved.
+system_critical_write=Writes to critical system indices on a dedicated pool so cluster-critical writes are not starved.
+get_throttled=Realtime GET against throttled indices.
+management=Cluster/node management tasks (stats, node info, housekeeping). Low CPU is normal.
+generic=Catch-all for miscellaneous internal tasks (discovery, recovery setup, etc.). Bursty but usually low.
+flush=Flushes the Lucene index buffer + translog to disk to create a commit point. Periodic CPU/IO here is normal.
+refresh=Makes recently-indexed documents searchable by reopening Lucene readers (default every 1s). Steady low CPU under indexing is normal.
+force_merge=Operator-triggered force-merge of segments. CPU here is expected only when a force-merge is running.
+warmer=Pre-warms new segments (e.g. global ordinals, fielddata) so the first query after a refresh is not slow.
+snapshot=Snapshot/restore IO to a repository. CPU/IO here only during snapshot or restore operations.
+snapshot_meta=Reads snapshot repository metadata during snapshot operations.
+fetch_shard_started=Fetches shard-started state during shard allocation/recovery.
+fetch_shard_store=Fetches shard-store metadata during shard allocation/recovery.
+transport_worker=Netty transport IO threads handling inter-node and client traffic. Real but undocumented; high CPU here = network/serialization pressure, often a symptom of load elsewhere.
+cluster_coordination=Master-node cluster-state coordination (newer versions).
+lucene_merge=Background Lucene segment merges. CPU here during heavy indexing is NORMAL, not a leak — merges reclaim deletes and consolidate segments. Flag only if merge CPU dominates while indexing (the write pool) is light.

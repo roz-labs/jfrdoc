@@ -56,7 +56,7 @@ public class JfrAllocationTool implements Tool {
                         "Number of top classes/sites to return (clamped to [1,100]; default 20)").optional(),
                 Prop.stringEnum(Field.framework,
                         "Framework hint for categorization (default 'other')",
-                        "spring", "quarkus", "other").optional()
+                        "spring", "quarkus", "elasticsearch", "other").optional()
         );
     }
 

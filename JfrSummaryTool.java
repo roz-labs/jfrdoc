@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import airhacks.zsmith.tools.control.Tool;
+import jdk.jfr.consumer.RecordedThread;
 import jdk.jfr.consumer.RecordingFile;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -58,6 +59,7 @@ public class JfrSummaryTool implements Tool {
         Instant earliest = null;
         Instant latest = null;
         JSONObject jvmInfo = null;
+        boolean esThreadSeen = false;
 
         try (var rf = new RecordingFile(path)) {
             while (rf.hasMoreEvents()) {
@@ -72,6 +74,16 @@ public class JfrSummaryTool implements Tool {
 
                 if (jvmInfo == null && "jdk.JVMInformation".equals(typeName)) {
                     jvmInfo = readJvmInfo(e);
+                }
+
+                // Secondary Elasticsearch signal: any sampled thread named elasticsearch[...].
+                // Resolved within this single pass, null-guarded, short-circuited after the first hit.
+                if (!esThreadSeen && "jdk.ExecutionSample".equals(typeName)) {
+                    RecordedThread t = e.hasField("sampledThread") ? e.getThread("sampledThread") : e.getThread();
+                    if (t != null) {
+                        String tn = t.getJavaName();
+                        if (tn != null && tn.startsWith("elasticsearch[")) esThreadSeen = true;
+                    }
                 }
             }
         }
@@ -101,7 +113,35 @@ public class JfrSummaryTool implements Tool {
         if (jvmInfo != null) {
             summary.put("jvm", jvmInfo);
         }
+        summary.put("detected_application", detectApplication(jvmInfo, esThreadSeen));
         return summary;
+    }
+
+    // Best-effort application fingerprint. High confidence from the launcher class in the JVM/Java
+    // arguments; medium confidence from Elasticsearch-named sampled threads. Lets the agent apply
+    // ES interpretation even when --framework was left at the default.
+    static JSONObject detectApplication(JSONObject jvmInfo, boolean esThreadSeen) {
+        var detected = new JSONObject();
+        String args = "";
+        if (jvmInfo != null) {
+            args = jvmInfo.optString("jvmArguments", "") + " " + jvmInfo.optString("javaArguments", "");
+        }
+        boolean esArgs = args.contains("org.elasticsearch.bootstrap.Elasticsearch")
+                || args.contains("org.elasticsearch.launcher");
+        if (esArgs) {
+            detected.put("name", "elasticsearch");
+            detected.put("confidence", "high");
+            detected.put("signal", "jvm_arguments");
+        } else if (esThreadSeen) {
+            detected.put("name", "elasticsearch");
+            detected.put("confidence", "medium");
+            detected.put("signal", "thread_names");
+        } else {
+            detected.put("name", "unknown");
+            detected.put("confidence", "none");
+            detected.put("signal", JSONObject.NULL);
+        }
+        return detected;
     }
 
     static JSONObject notableEventsPresent(Map<String, Long> counts) {

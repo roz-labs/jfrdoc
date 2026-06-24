@@ -1,0 +1,41 @@
+{
+  "_placeholder": "ILLUSTRATIVE VALUES ONLY — not from a real recording. Regenerate with: ./jfrdoc debug-tool jfr-summary samples/elasticsearch/after/elasticsearch.jfr (see README.md). Shape matches JfrSummaryTool output.",
+  "path": "samples/elasticsearch/after/elasticsearch.jfr",
+  "totalEvents": 480000,
+  "distinctEventTypes": 38,
+  "topEventTypes": [
+    { "type": "jdk.ExecutionSample", "count": 38400 },
+    { "type": "jdk.ObjectAllocationSample", "count": 21000 },
+    { "type": "jdk.NativeMethodSample", "count": 9000 }
+  ],
+  "recordingStart": "2026-01-01T00:00:20Z",
+  "recordingEnd": "2026-01-01T00:02:20Z",
+  "recordingDurationSeconds": 120.0,
+  "notable_events_present": {
+    "execution_samples": true,
+    "gc": true,
+    "allocation": true,
+    "monitor_contention": true,
+    "thread_parking": true,
+    "io": true,
+    "exceptions": true,
+    "native_method_samples": true
+  },
+  "derived": {
+    "executionSamplesCount": 38400,
+    "javaExceptionThrowCount": 300,
+    "executionSamplesPerSecond": 320.0,
+    "javaExceptionThrowPerSecond": 2.5
+  },
+  "jvm": {
+    "jvmName": "OpenJDK 64-Bit Server VM",
+    "jvmVersion": "OpenJDK 64-Bit Server VM (22.0.1+8) for linux-amd64",
+    "jvmArguments": "-Xms2g -Xmx2g -XX:+UseG1GC -XX:NativeMemoryTracking=summary -Des.path.home=/usr/share/elasticsearch org.elasticsearch.bootstrap.Elasticsearch",
+    "javaArguments": ""
+  },
+  "detected_application": {
+    "name": "elasticsearch",
+    "confidence": "high",
+    "signal": "jvm_arguments"
+  }
+}

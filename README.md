@@ -108,7 +108,7 @@ The agent's report is explicit about today's scope (CPU + GC + allocation + memo
 
 ## How it works
 
-jfrdoc reads `.jfr` files via `jdk.jfr.consumer.RecordingFile` from the JDK — **no java agent, no runtime overhead in your app**. A single Claude-driven agent built on [zsmith](https://github.com/AdamBien/zsmith) calls nine tools:
+jfrdoc reads `.jfr` files via `jdk.jfr.consumer.RecordingFile` from the JDK — **no java agent, no runtime overhead in your app**. A single Claude-driven agent built on [zsmith](https://github.com/AdamBien/zsmith) calls ten tools:
 
 | Tool | Purpose |
 |-|-|
@@ -121,6 +121,7 @@ jfrdoc reads `.jfr` files via `jdk.jfr.consumer.RecordingFile` from the JDK — 
 | `jfr_exceptions` | Per-class exception breakdown — throw rate, top classes, top throwing sites with category, control-flow-smell signal |
 | `jfr_io` | File and socket I/O wait — top files / endpoints by blocking time above the JFR ~10ms threshold, DB-port-aware signals, explicit threshold caveat |
 | `jfr_native_methods` | JVM native execution (syscalls / JNI) — top native methods with caller, wait-vs-CPU signal block, separate from CPU profile (mostly blocked-in-syscall wait, not on-CPU work) |
+| `jfr_thread_pools` | Per-thread-pool CPU attribution — which subsystem is on-CPU, classified from the executing thread name. Elasticsearch-aware (separates search / write / Lucene merges / refresh, each with a meaning); generic buckets otherwise |
 
 …then synthesizes a markdown report with findings, evidence, and recommendations. As more tools land, the same agent reaches for them.
 
@@ -154,6 +155,7 @@ Exercise each tool directly without the agent loop — useful for verifying the 
 ./jfrdoc debug-tool jfr-exceptions      samples/gen-sample/sample.jfr --framework spring --top-n 10
 ./jfrdoc debug-tool jfr-io              samples/gen-sample/sample.jfr --top-n 10
 ./jfrdoc debug-tool jfr-native-methods  samples/gen-sample/sample.jfr --framework spring --top-n 10
+./jfrdoc debug-tool jfr-thread-pools    samples/gen-sample/sample.jfr --framework elasticsearch --top-n 15
 ```
 
 To re-record the PetClinic dogfood snapshots or run jfrdoc against them, see [`samples/petclinic/README.md`](samples/petclinic/README.md).
@@ -162,7 +164,8 @@ To re-record the PetClinic dogfood snapshots or run jfrdoc against them, see [`s
 
 ## Roadmap
 
-- ✅ **Done** — CLI scaffold, `jfr_summary` + `jfr_top_methods` + `jfr_gc_stats` + `jfr_allocation` + `jfr_memory` + `jfr_lock_contention` + `jfr_exceptions` + `jfr_io` + `jfr_native_methods` tools, agent wiring, first dogfood on Spring PetClinic
+- ✅ **Done** — CLI scaffold, `jfr_summary` + `jfr_top_methods` + `jfr_gc_stats` + `jfr_allocation` + `jfr_memory` + `jfr_lock_contention` + `jfr_exceptions` + `jfr_io` + `jfr_native_methods` + `jfr_thread_pools` tools, agent wiring, first dogfood on Spring PetClinic
+- 🔎 **Elasticsearch support** — per-thread-pool CPU attribution (search vs indexing vs Lucene merges), ES-aware categorization + report guidance, and auto-detection of Elasticsearch recordings (see [`samples/elasticsearch/`](samples/elasticsearch/))
 - 📦 **Next month** — K8s-aware diagnostics, multi-`.jfr` correlation
 - ☁ **Future** — hosted SaaS with history and trends
 

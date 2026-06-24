@@ -1,0 +1,70 @@
+# SEARCH-HEAVY scenario ("after"): index a fixed corpus once, then hammer it with
+# queries and aggregations. The point is to drive the es:search thread pool so
+# jfr_thread_pools reports search_vs_write_balance=read_heavy with es:search as the
+# dominant pool. Heap and JFR settings are identical to the before/ (write-heavy)
+# scenario — the only variable is the workload mix.
+#
+# Host prerequisites (see README.md): sysctl vm.max_map_count=262144, and a host
+# directory writable by uid 1000 (the elasticsearch user) for the JFR bind mount.
+services:
+  elasticsearch:
+    build: .
+    cpus: 2.0
+    mem_limit: 4g
+    ports: ["9200:9200"]
+    ulimits:
+      memlock: -1
+      nofile: 65536
+    volumes:
+      - ./:/jfr
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - bootstrap.memory_lock=true
+      # Identical to before/ so the before/after diff isolates the workload.
+      - "ES_JAVA_OPTS=-Xms2g -Xmx2g -XX:NativeMemoryTracking=summary -XX:StartFlightRecording=delay=20s,duration=120s,filename=/jfr/elasticsearch.jfr,settings=profile"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 40
+
+  loadgen:
+    image: alpine/curl
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        ES=http://elasticsearch:9200
+        # Seed a fixed corpus ONCE (before the JFR window opens at delay=20s), then make it
+        # searchable with a single refresh. After this the write/refresh/merge pools go quiet.
+        curl -s -o /dev/null -X PUT "$$ES/logs" -H 'Content-Type: application/json' -d '{
+          "settings": { "number_of_shards": 1, "number_of_replicas": 0, "refresh_interval": "-1" }
+        }'
+        i=0
+        while [ $$i -lt 40 ]; do
+          body=""
+          n=0
+          while [ $$n -lt 500 ]; do
+            i=$$(( i + 1 )); n=$$(( n + 1 ))
+            body="$$body{\"index\":{}}
+        {\"@timestamp\":\"2026-01-01T00:00:00Z\",\"level\":\"INFO\",\"service\":\"svc-$$(( i % 16 ))\",\"msg\":\"request $$i completed\",\"latency_ms\":$$(( i % 900 )),\"bytes\":$$(( i % 65536 ))}"
+          done
+          printf '%s\n' "$$body" | curl -s -o /dev/null -X POST "$$ES/logs/_bulk" -H 'Content-Type: application/x-ndjson' --data-binary @-
+        done
+        curl -s -o /dev/null -X POST "$$ES/logs/_refresh"
+        # Now fire queries + aggregations in a tight loop for ~150s: keeps the es:search pool busy.
+        end=$$(( $$(date +%s) + 150 ))
+        while [ $$(date +%s) -lt $$end ]; do
+          for svc in svc-1 svc-2 svc-7 svc-11 svc-15; do
+            curl -s -o /dev/null "$$ES/logs/_search" -H 'Content-Type: application/json' -d "{
+              \"size\": 10,
+              \"query\": { \"bool\": { \"must\": [ { \"match\": { \"service\": \"$$svc\" } }, { \"range\": { \"latency_ms\": { \"gte\": 100 } } } ] } },
+              \"aggs\": { \"by_service\": { \"terms\": { \"field\": \"service.keyword\" }, \"aggs\": { \"avg_latency\": { \"avg\": { \"field\": \"latency_ms\" } } } } }
+            }" &
+          done
+          wait
+        done
+        echo "search-heavy loadgen complete"

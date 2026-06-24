@@ -65,7 +65,7 @@ public class JfrExceptionsTool implements Tool {
                         "Number of top exception classes / throwing sites to return (clamped to [1,100]; default 15)").optional(),
                 Prop.stringEnum(Field.framework,
                         "Framework hint for categorization (default 'other')",
-                        "spring", "quarkus", "other").optional()
+                        "spring", "quarkus", "elasticsearch", "other").optional()
         );
     }
 

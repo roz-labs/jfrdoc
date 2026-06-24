@@ -1,0 +1,11 @@
+# Elasticsearch framework prefixes.
+#
+# Intentionally near-empty. Elasticsearch IS the application under analysis,
+# so org.elasticsearch.* and co.elastic.* must fall through to user_code (the
+# default when no prefix matches). Apache Lucene — Elasticsearch's storage and
+# search engine — is correctly treated as framework code via the existing
+# `org.apache.` prefix in framework-common.txt, so it does not need a line here.
+#
+# Add a prefix below ONLY if a genuinely-third-party library bundled with
+# Elasticsearch should be reclassified out of user_code. One prefix per line;
+# blank lines and lines starting with '#' are ignored (see FrameworkCategorizer).

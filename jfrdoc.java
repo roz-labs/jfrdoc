@@ -10,7 +10,7 @@ import airhacks.zsmith.tools.control.Tool;
 
 record Config(String jfrFile, String memory, String cpu, String framework) {}
 
-List<Tool> TOOLS = List.of(new JfrSummaryTool(), new JfrTopMethodsTool(), new JfrGcStatsTool(), new JfrAllocationTool(), new JfrMemoryTool(), new JfrLockContentionTool(), new JfrExceptionsTool(), new JfrIoTool(), new JfrNativeMethodsTool());
+List<Tool> TOOLS = List.of(new JfrSummaryTool(), new JfrTopMethodsTool(), new JfrGcStatsTool(), new JfrAllocationTool(), new JfrMemoryTool(), new JfrLockContentionTool(), new JfrExceptionsTool(), new JfrIoTool(), new JfrNativeMethodsTool(), new JfrThreadPoolsTool());
 
 void main(String[] args) {
     if (args.length == 0 || args[0].equals("--help") || args[0].equals("-h")) {
@@ -124,7 +124,8 @@ void runAnalyze(Config config) {
             .replace("{{framework}}", config.framework())
             .replace("{{container_memory}}", config.memory() == null ? "not specified" : config.memory())
             .replace("{{container_memory_mb}}", containerMemoryMb)
-            .replace("{{container_cpu}}", config.cpu() == null ? "not specified" : config.cpu());
+            .replace("{{container_cpu}}", config.cpu() == null ? "not specified" : config.cpu())
+            .replace("{{framework_guidance}}", loadFrameworkGuidance(config.framework()));
 
     PrintStream originalOut = System.out;
     System.setOut(System.err);
@@ -158,6 +159,20 @@ Path promptsDir() {
     return base.resolve("resources").resolve("prompts");
 }
 
+// Returns framework-specific interpretation guidance injected into the analyze prompt,
+// or "" when no per-framework file exists (the spring/quarkus/other case). The file is
+// chosen from the CLI --framework value at startup.
+String loadFrameworkGuidance(String framework) {
+    if (framework == null || framework.isBlank()) return "";
+    Path path = promptsDir().resolve("framework").resolve(framework + ".md");
+    if (!Files.exists(path)) return "";
+    try {
+        return Files.readString(path);
+    } catch (IOException e) {
+        return "";
+    }
+}
+
 boolean apiKeyAvailable() {
     if (System.getProperty("anthropic.api.key") != null) return true;
     Path file = Path.of(System.getProperty("user.home"), ".zsmith", "app.properties");
@@ -183,7 +198,7 @@ String usage() {
             Flags (for analyze):
               --container-memory <value>   Container memory limit (e.g. 2Gi, 512Mi)
               --container-cpu <value>      Container CPU limit (e.g. 1, 500m)
-              --framework <name>           One of: spring, quarkus, other (default: other)
+              --framework <name>           One of: spring, quarkus, elasticsearch, other (default: other)
 
             Examples:
               jfrdoc analyze recording.jfr

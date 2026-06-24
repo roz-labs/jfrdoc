@@ -1,0 +1,77 @@
+{
+  "_placeholder": "ILLUSTRATIVE VALUES ONLY — not from a real recording. Regenerate by running: ./jfrdoc debug-tool jfr-thread-pools samples/elasticsearch/after/elasticsearch.jfr --framework elasticsearch --top-n 15  (see README.md). The shape matches JfrThreadPoolsTool output exactly; the numbers are hand-written to show the search-heavy profile this scenario is designed to produce.",
+  "recording": {
+    "path": "samples/elasticsearch/after/elasticsearch.jfr",
+    "duration_seconds": 120.0
+  },
+  "execution_samples": { "total": 38400 },
+  "sample_quality": {
+    "attributed_samples": 38340,
+    "unattributed_samples": 60,
+    "unattributed_pct": 0.2
+  },
+  "thread_pools": [
+    {
+      "rank": 1,
+      "pool": "es:search",
+      "samples": 23040,
+      "pct_of_total": 60.0,
+      "meaning": "Query/fetch execution for searches. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).",
+      "example_thread": "elasticsearch[es-node-1][search][T#5]"
+    },
+    {
+      "rank": 2,
+      "pool": "es:transport_worker",
+      "samples": 4608,
+      "pct_of_total": 12.0,
+      "meaning": "Netty transport IO threads handling inter-node and client traffic. Real but undocumented; high CPU here = network/serialization pressure, often a symptom of load elsewhere.",
+      "example_thread": "elasticsearch[transport_worker][T#2]"
+    },
+    {
+      "rank": 3,
+      "pool": "es:management",
+      "samples": 1920,
+      "pct_of_total": 5.0,
+      "meaning": "Cluster/node management tasks (stats, node info, housekeeping). Low CPU is normal.",
+      "example_thread": "elasticsearch[es-node-1][management][T#1]"
+    },
+    {
+      "rank": 4,
+      "pool": "es:write",
+      "samples": 384,
+      "pct_of_total": 1.0,
+      "meaning": "Indexing (bulk/index/delete/update). Replaced the old bulk/index pools in 6.3+. High CPU here = write/ingest pressure.",
+      "example_thread": "elasticsearch[es-node-1][write][T#1]"
+    },
+    {
+      "rank": 5,
+      "pool": "es:lucene_merge",
+      "samples": 192,
+      "pct_of_total": 0.5,
+      "meaning": "Background Lucene segment merges. CPU here during heavy indexing is NORMAL, not a leak — merges reclaim deletes and consolidate segments. Flag only if merge CPU dominates while indexing (the write pool) is light.",
+      "example_thread": "elasticsearch[es-node-1][[logs][0]: Lucene Merge Thread #2]"
+    },
+    {
+      "rank": 6,
+      "pool": "gc",
+      "samples": 1536,
+      "pct_of_total": 4.0,
+      "example_thread": "GC Thread#0"
+    },
+    {
+      "rank": 7,
+      "pool": "compiler",
+      "samples": 768,
+      "pct_of_total": 2.0,
+      "example_thread": "C2 CompilerThread0"
+    }
+  ],
+  "signals": {
+    "dominant_pool": "es:search",
+    "dominant_pool_pct": 60.0,
+    "is_elasticsearch": true,
+    "merge_pressure_high": false,
+    "search_vs_write_balance": "read_heavy"
+  },
+  "framework_used": "elasticsearch"
+}
