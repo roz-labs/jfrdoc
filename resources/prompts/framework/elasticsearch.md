@@ -12,8 +12,10 @@ conflict.
   below instead.
 
 - **Thread pools are the headline.** Read `jfr_thread_pools.thread_pools` and `.signals`:
-  - `es:search` dominant → read-path pressure (heavy/expensive queries, large aggregations, or high
-    query rate). Correlate with the search hotspots in `jfr_top_methods`.
+  - `es:search` / `es:search_worker` dominant → read-path pressure (heavy/expensive queries, large
+    aggregations, or high query rate). In ES 8.x the `search_worker` pool runs the parallel
+    per-segment query/aggregation work, so it commonly dominates the read path while `es:search`
+    coordinates — treat the two together. Correlate with the search hotspots in `jfr_top_methods`.
   - `es:write` dominant → indexing/ingest pressure. `es:write` replaced the old `bulk`/`index` pools.
   - `signals.search_vs_write_balance` (`read_heavy` / `write_heavy` / `balanced` / `negligible`)
     characterizes the workload — state it explicitly in the report.

@@ -1,41 +1,78 @@
 {
-  "_placeholder": "ILLUSTRATIVE VALUES ONLY — not from a real recording. Regenerate with: ./jfrdoc debug-tool jfr-summary samples/elasticsearch/before/elasticsearch.jfr (see README.md). Shape matches JfrSummaryTool output.",
-  "path": "samples/elasticsearch/before/elasticsearch.jfr",
-  "totalEvents": 520000,
-  "distinctEventTypes": 38,
-  "topEventTypes": [
-    { "type": "jdk.ExecutionSample", "count": 41250 },
-    { "type": "jdk.ObjectAllocationSample", "count": 38000 },
-    { "type": "jdk.NativeMethodSample", "count": 12000 }
-  ],
-  "recordingStart": "2026-01-01T00:00:20Z",
-  "recordingEnd": "2026-01-01T00:02:20Z",
-  "recordingDurationSeconds": 120.0,
-  "notable_events_present": {
-    "execution_samples": true,
-    "gc": true,
-    "allocation": true,
-    "monitor_contention": true,
-    "thread_parking": true,
-    "io": true,
-    "exceptions": true,
-    "native_method_samples": true
-  },
-  "derived": {
-    "executionSamplesCount": 41250,
-    "javaExceptionThrowCount": 1200,
-    "executionSamplesPerSecond": 343.8,
-    "javaExceptionThrowPerSecond": 10.0
-  },
   "jvm": {
+    "jvmVersion": "OpenJDK 64-Bit Server VM (22.0.1+8-16) for linux-aarch64 JRE (22.0.1+8-16), built on 2024-03-12T10:33:16Z by \"mach5one\" with gcc 13.2.0",
     "jvmName": "OpenJDK 64-Bit Server VM",
-    "jvmVersion": "OpenJDK 64-Bit Server VM (22.0.1+8) for linux-amd64",
-    "jvmArguments": "-Xms2g -Xmx2g -XX:+UseG1GC -XX:NativeMemoryTracking=summary -Des.path.home=/usr/share/elasticsearch org.elasticsearch.bootstrap.Elasticsearch",
-    "javaArguments": ""
+    "jvmArguments": "-Des.networkaddress.cache.ttl=60 -Des.networkaddress.cache.negative.ttl=10 -Djava.security.manager=allow -XX:+AlwaysPreTouch -Xss1m -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Djna.nosys=true -XX:-OmitStackTraceInFastThrow -Dio.netty.noUnsafe=true -Dio.netty.noKeySetOptimization=true -Dio.netty.recycler.maxCapacityPerThread=0 -Dlog4j.shutdownHookEnabled=false -Dlog4j2.disable.jmx=true -Dlog4j2.formatMsgNoLookups=true -Djava.locale.providers=SPI,COMPAT --add-opens=java.base/java.io=org.elasticsearch.preallocate --enable-native-access=org.elasticsearch.nativeaccess,org.apache.lucene.core -Des.cgroups.hierarchy.override=/ -XX:ReplayDataFile=logs/replay_pid%p.log -Djava.library.path=/usr/share/elasticsearch/lib/platform/linux-aarch64:/usr/java/packages/lib:/usr/lib64:/lib64:/lib:/usr/lib -Djna.library.path=/usr/share/elasticsearch/lib/platform/linux-aarch64:/usr/java/packages/lib:/usr/lib64:/lib64:/lib:/usr/lib -Des.distribution.type=docker -XX:+UnlockDiagnosticVMOptions -XX:G1NumCollectionsKeepPinned=10000000 -XX:+UseG1GC -Djava.io.tmpdir=/tmp/elasticsearch-8873702231936461115 --add-modules=jdk.incubator.vector -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:HeapDumpPath=data -XX:ErrorFile=logs/hs_err_pid%p.log -Xlog:gc*,gc+age=trace,safepoint:file=logs/gc.log:utctime,level,pid,tags:filecount=32,filesize=64m -Xms2g -Xmx2g -XX:NativeMemoryTracking=summary -XX:StartFlightRecording=delay=30s,duration=120s,filename=/jfr/elasticsearch.jfr,settings=profile -XX:MaxDirectMemorySize=1073741824 -XX:G1HeapRegionSize=4m -XX:InitiatingHeapOccupancyPercent=30 -XX:G1ReservePercent=15 --module-path=/usr/share/elasticsearch/lib --add-modules=jdk.net --add-modules=ALL-MODULE-PATH -Djdk.module.main=org.elasticsearch.server",
+    "javaArguments": "org.elasticsearch.server/org.elasticsearch.bootstrap.Elasticsearch",
+    "jvmStartTime": "2026-06-24T11:39:12.560Z"
   },
   "detected_application": {
-    "name": "elasticsearch",
     "confidence": "high",
+    "name": "elasticsearch",
     "signal": "jvm_arguments"
+  },
+  "path": "samples/elasticsearch/before/elasticsearch.jfr",
+  "distinctEventTypes": 100,
+  "recordingEnd": "2026-06-24T11:41:43.750953587Z",
+  "notable_events_present": {
+    "allocation": true,
+    "thread_parking": true,
+    "io": true,
+    "monitor_contention": true,
+    "gc": true,
+    "execution_samples": true,
+    "exceptions": false,
+    "native_method_samples": true
+  },
+  "recordingStart": "2026-06-24T11:39:43.022946201Z",
+  "totalEvents": 163848,
+  "recordingDurationSeconds": 120.728,
+  "topEventTypes": [
+    {
+      "count": 66440,
+      "type": "jdk.GCPhaseParallel"
+    },
+    {
+      "count": 34411,
+      "type": "jdk.ObjectAllocationSample"
+    },
+    {
+      "count": 16669,
+      "type": "jdk.ModuleRequire"
+    },
+    {
+      "count": 14586,
+      "type": "jdk.ExecutionSample"
+    },
+    {
+      "count": 4828,
+      "type": "jdk.NativeMethodSample"
+    },
+    {
+      "count": 4020,
+      "type": "jdk.ExecuteVMOperation"
+    },
+    {
+      "count": 3778,
+      "type": "jdk.ThreadPark"
+    },
+    {
+      "count": 3510,
+      "type": "jdk.ModuleExport"
+    },
+    {
+      "count": 3186,
+      "type": "jdk.NativeMemoryUsage"
+    },
+    {
+      "count": 3112,
+      "type": "jdk.ThreadSleep"
+    }
+  ],
+  "derived": {
+    "javaExceptionThrowCount": 0,
+    "executionSamplesPerSecond": 120.8,
+    "executionSamplesCount": 14586,
+    "javaExceptionThrowPerSecond": 0
   }
 }

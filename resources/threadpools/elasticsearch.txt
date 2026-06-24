@@ -11,7 +11,8 @@
 # listed here still appear in the report as es:<token> (just without a meaning),
 # so this file degrading or missing entries never drops data.
 
-search=Query/fetch execution for searches. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).
+search=Query/fetch execution for searches; coordinates a search request. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).
+search_worker=Parallel per-segment execution of a single search. ES 8.x fans a query/aggregation out across segments onto this pool, so for aggregation-heavy or large queries this is where MOST search CPU lands while the es:search pool coordinates. Treat es:search + es:search_worker together as the read path.
 write=Indexing (bulk/index/delete/update). Replaced the old bulk/index pools in 6.3+. High CPU here = write/ingest pressure.
 get=Single-document GET by id (the realtime get API), distinct from search.
 search_throttled=Searches against throttled (frozen / searchable-snapshot) indices, isolated so they cannot starve the main search pool.
@@ -24,6 +25,7 @@ system_critical_write=Writes to critical system indices on a dedicated pool so c
 get_throttled=Realtime GET against throttled indices.
 management=Cluster/node management tasks (stats, node info, housekeeping). Low CPU is normal.
 generic=Catch-all for miscellaneous internal tasks (discovery, recovery setup, etc.). Bursty but usually low.
+scheduler=Runs Elasticsearch's scheduled/timer tasks (periodic ticks, timeouts). Steady very low CPU is normal.
 flush=Flushes the Lucene index buffer + translog to disk to create a commit point. Periodic CPU/IO here is normal.
 refresh=Makes recently-indexed documents searchable by reopening Lucene readers (default every 1s). Steady low CPU under indexing is normal.
 force_merge=Operator-triggered force-merge of segments. CPU here is expected only when a force-merge is running.

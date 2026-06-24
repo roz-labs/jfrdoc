@@ -172,7 +172,11 @@ public class JfrThreadPoolsTool implements Tool {
 
             if (pool.startsWith("es:")) esSamples += samples;
             if (pool.equals("es:lucene_merge")) mergeSamples += samples;
-            if (pool.equals("es:search")) searchSamples += samples;
+            // Search-side = the whole query path: search (coordinators) plus search_worker
+            // (ES 8.x fans a query across segments onto this pool, where most aggregation/query
+            // CPU actually lands) and search_throttled (frozen/searchable-snapshot indices).
+            if (pool.equals("es:search") || pool.equals("es:search_worker")
+                    || pool.equals("es:search_throttled")) searchSamples += samples;
             if (pool.equals("es:write")) writeSamples += samples;
 
             if (rank == 1) {

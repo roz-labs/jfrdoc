@@ -1,77 +1,69 @@
 {
-  "_placeholder": "ILLUSTRATIVE VALUES ONLY — not from a real recording. Regenerate by running: ./jfrdoc debug-tool jfr-thread-pools samples/elasticsearch/after/elasticsearch.jfr --framework elasticsearch --top-n 15  (see README.md). The shape matches JfrThreadPoolsTool output exactly; the numbers are hand-written to show the search-heavy profile this scenario is designed to produce.",
-  "recording": {
-    "path": "samples/elasticsearch/after/elasticsearch.jfr",
-    "duration_seconds": 120.0
-  },
-  "execution_samples": { "total": 38400 },
-  "sample_quality": {
-    "attributed_samples": 38340,
-    "unattributed_samples": 60,
-    "unattributed_pct": 0.2
+  "signals": {
+    "merge_pressure_high": false,
+    "is_elasticsearch": true,
+    "dominant_pool": "es:search_worker",
+    "dominant_pool_pct": 96,
+    "search_vs_write_balance": "read_heavy"
   },
   "thread_pools": [
     {
+      "meaning": "Parallel per-segment execution of a single search. ES 8.x fans a query/aggregation out across segments onto this pool, so for aggregation-heavy or large queries this is where MOST search CPU lands while the es:search pool coordinates. Treat es:search + es:search_worker together as the read path.",
+      "pool": "es:search_worker",
       "rank": 1,
+      "example_thread": "elasticsearch[f0bb51a9471c][search_worker][T#1]",
+      "pct_of_total": 96,
+      "samples": 17569
+    },
+    {
+      "meaning": "Query/fetch execution for searches; coordinates a search request. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).",
       "pool": "es:search",
-      "samples": 23040,
-      "pct_of_total": 60.0,
-      "meaning": "Query/fetch execution for searches. High CPU here = read-path pressure (heavy queries, aggregations, or high query rate).",
-      "example_thread": "elasticsearch[es-node-1][search][T#5]"
-    },
-    {
       "rank": 2,
-      "pool": "es:transport_worker",
-      "samples": 4608,
-      "pct_of_total": 12.0,
+      "example_thread": "elasticsearch[f0bb51a9471c][search][T#2]",
+      "pct_of_total": 3.5,
+      "samples": 645
+    },
+    {
       "meaning": "Netty transport IO threads handling inter-node and client traffic. Real but undocumented; high CPU here = network/serialization pressure, often a symptom of load elsewhere.",
-      "example_thread": "elasticsearch[transport_worker][T#2]"
-    },
-    {
+      "pool": "es:transport_worker",
       "rank": 3,
-      "pool": "es:management",
-      "samples": 1920,
-      "pct_of_total": 5.0,
-      "meaning": "Cluster/node management tasks (stats, node info, housekeeping). Low CPU is normal.",
-      "example_thread": "elasticsearch[es-node-1][management][T#1]"
-    },
-    {
-      "rank": 4,
-      "pool": "es:write",
-      "samples": 384,
-      "pct_of_total": 1.0,
-      "meaning": "Indexing (bulk/index/delete/update). Replaced the old bulk/index pools in 6.3+. High CPU here = write/ingest pressure.",
-      "example_thread": "elasticsearch[es-node-1][write][T#1]"
-    },
-    {
-      "rank": 5,
-      "pool": "es:lucene_merge",
-      "samples": 192,
+      "example_thread": "elasticsearch[f0bb51a9471c][transport_worker][T#2]",
       "pct_of_total": 0.5,
-      "meaning": "Background Lucene segment merges. CPU here during heavy indexing is NORMAL, not a leak — merges reclaim deletes and consolidate segments. Flag only if merge CPU dominates while indexing (the write pool) is light.",
-      "example_thread": "elasticsearch[es-node-1][[logs][0]: Lucene Merge Thread #2]"
+      "samples": 89
     },
     {
+      "meaning": "Catch-all for miscellaneous internal tasks (discovery, recovery setup, etc.). Bursty but usually low.",
+      "pool": "es:generic",
+      "rank": 4,
+      "example_thread": "elasticsearch[f0bb51a9471c][generic][T#4]",
+      "pct_of_total": 0,
+      "samples": 3
+    },
+    {
+      "pool": "other",
+      "rank": 5,
+      "example_thread": "JFR Recording Scheduler",
+      "pct_of_total": 0,
+      "samples": 2
+    },
+    {
+      "meaning": "Runs Elasticsearch's scheduled/timer tasks (periodic ticks, timeouts). Steady very low CPU is normal.",
+      "pool": "es:scheduler",
       "rank": 6,
-      "pool": "gc",
-      "samples": 1536,
-      "pct_of_total": 4.0,
-      "example_thread": "GC Thread#0"
-    },
-    {
-      "rank": 7,
-      "pool": "compiler",
-      "samples": 768,
-      "pct_of_total": 2.0,
-      "example_thread": "C2 CompilerThread0"
+      "example_thread": "elasticsearch[f0bb51a9471c][scheduler][T#1]",
+      "pct_of_total": 0,
+      "samples": 1
     }
   ],
-  "signals": {
-    "dominant_pool": "es:search",
-    "dominant_pool_pct": 60.0,
-    "is_elasticsearch": true,
-    "merge_pressure_high": false,
-    "search_vs_write_balance": "read_heavy"
+  "recording": {
+    "duration_seconds": 109.7,
+    "path": "samples/elasticsearch/after/elasticsearch.jfr"
+  },
+  "execution_samples": {"total": 18309},
+  "sample_quality": {
+    "unattributed_pct": 0,
+    "attributed_samples": 18309,
+    "unattributed_samples": 0
   },
   "framework_used": "elasticsearch"
 }
