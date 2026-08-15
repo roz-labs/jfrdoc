@@ -1,23 +1,12 @@
-# Java
+# Build outputs (lib/jfrdoc-mcp.jar IS committed so the plugin works on install)
+build/
 *.class
-*.jar
-!lib/zsmith.jar
 
-# Sample JFR recordings (not committed)
-samples/**/*.jfr
+# Generated recordings
 samples/*.jfr
 
-# macOS
+# OS / IDE
 .DS_Store
-
-# IntelliJ
 .idea/
 *.iml
-
-# VS Code
 .vscode/
-
-# Build outputs
-out/
-target/
-build/

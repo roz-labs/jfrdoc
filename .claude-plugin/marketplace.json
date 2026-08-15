@@ -1,0 +1,16 @@
+{
+  "name": "roz-labs",
+  "owner": {
+    "name": "roz-labs",
+    "url": "https://github.com/roz-labs"
+  },
+  "plugins": [
+    {
+      "name": "jfrdoc",
+      "source": "./",
+      "description": "JVM Flight Recorder analysis: nine JFR tools plus a structured performance-report skill. Requires JDK 21+ on PATH.",
+      "category": "development",
+      "tags": ["jvm", "performance", "profiling"]
+    }
+  ]
+}
